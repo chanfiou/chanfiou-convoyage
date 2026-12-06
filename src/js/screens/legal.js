@@ -18,12 +18,12 @@ export const renderLegal = () => {
       <section class="card">
         <h2 class="card-title">Éditeur du site</h2>
         <p class="text-small text-muted">
-          Chanfiou Entreprise — Moustapha Chanfiou, entrepreneur individuel<br />
-          159 Grande Rue, 92310 Sèvres, France<br />
-          SIRET : 878 455 203 00025 — RCS Nanterre 878 455 203<br />
+          Chanfiou Entreprise — Prénom Nom, entrepreneur individuel<br />
+          1 rue Exemple, 75001 Paris, France<br />
+          SIRET : 123 456 789 00012 — RCS Paris 123 456 789<br />
           TVA non applicable, article 293 B du CGI<br />
           Téléphone : ${COMPANY.phone} — Courriel : ${COMPANY.email}<br />
-          Directeur de la publication : Moustapha Chanfiou
+          Directeur de la publication : Prénom Nom
         </p>
       </section>
 

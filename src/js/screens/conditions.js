@@ -32,8 +32,8 @@ export const renderConditions = () => {
       ${article(
         'Article 1 — Identification et champ d’application',
         `Les présentes conditions générales régissent les prestations de convoyage de véhicules par
-        la route réalisées par Moustapha Chanfiou, entrepreneur individuel exerçant sous le nom
-        commercial ${COMPANY.name}, 159 Grande Rue, 92310 Sèvres, SIRET 878 455 203 00025,
+        la route réalisées par Prénom Nom, entrepreneur individuel exerçant sous le nom
+        commercial ${COMPANY.name}, 1 rue Exemple, 75001 Paris, SIRET 123 456 789 00012,
         téléphone ${COMPANY.phone}, courriel ${COMPANY.email} (ci-après « le convoyeur »).`,
         `Elles s’appliquent à toute demande de convoyage adressée par un client professionnel ou
         par un consommateur (ci-après « le client »), à l’exclusion de toute autre condition. Les
