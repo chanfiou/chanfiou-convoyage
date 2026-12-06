@@ -3,8 +3,8 @@ export const COMPANY = {
   tagline: 'Le convoyeur des garages, concessions et loueurs',
   legalForm: 'Entreprise individuelle',
   siret: 'SIRET à compléter',
-  phone: '+33 7 64 82 07 46',
-  email: 'malrproductions@gmail.com',
+  phone: '+33 6 00 00 00 00',
+  email: 'contact@example.com',
   city: 'À compléter',
   insurance: {
     provider: 'RC Professionnelle + garantie véhicule confié',
@@ -12,15 +12,15 @@ export const COMPANY = {
   },
   responseDelayHours: 2,
   supportHours: 'Du lundi au samedi, 7h – 20h',
-  adminAccessCode: '2026',
+  adminAccessCode: '0000',
 };
 
 export const PAYMENT = {
   method: 'Virement bancaire',
-  holder: 'Moustapha Chanfiou',
+  holder: 'Prénom Nom',
   bank: 'Revolut Pro',
-  iban: 'FR7628233000017332333877915',
-  bic: 'REVOFRP2',
+  iban: 'FR7630006000011234567890189',
+  bic: 'TESTFRPP',
 };
 
 export const COMMITMENTS = [
