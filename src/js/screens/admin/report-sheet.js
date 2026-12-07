@@ -9,7 +9,7 @@ const MAX_PHOTOS = 12;
 // qualité de preuve sans alourdir la synchronisation.
 const PHOTO_MAX_SIZE = 1280;
 
-const readImageAsThumbnail = (file) =>
+export const readImageAsThumbnail = (file) =>
   new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error('Lecture du fichier impossible'));

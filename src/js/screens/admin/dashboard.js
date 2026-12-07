@@ -1,6 +1,6 @@
 import { COMPANY } from '../../config/company.js';
 import { escapeHtml, html, icon, onClick } from '../../core/dom.js';
-import { formatDate, formatDateTime, formatEuroRounded } from '../../core/format.js';
+import { formatDate, formatDateTime, formatEuro, formatEuroRounded, formatPercent } from '../../core/format.js';
 import { emptyState, fromHtml, openSheet, showToast } from '../../core/ui.js';
 import { contractMarkup, printContract } from '../contract-document.js';
 import { getState, resetState, setState } from '../../core/store.js';
@@ -35,6 +35,8 @@ import { subscribeToPush } from '../../domain/push-client.js';
 import { markPending, newRequestCount, syncNow } from '../../data/sync.js';
 import { exportMissionsCsv, seedDemoMissions } from './demo-data.js';
 import { openReportSheet } from './report-sheet.js';
+import { exportExpensesCsv, openExpenseSheet } from './expense-sheet.js';
+import { computeMargin, currentMonthKey, monthlySummary } from '../../domain/expenses.js';
 
 const FILTERS = [
   { id: 'toutes', label: 'Toutes' },
@@ -72,6 +74,20 @@ const gateMarkup = () => html`
     </form>
   </div>
 `;
+
+const EXPENSE_STATUSES = ['confirmee', 'facturee', 'payee', 'etat-des-lieux', 'en-cours', 'livree'];
+
+const expenseLineMarkup = (mission) => {
+  const { invoices = [], creditNotes = [] } = getState();
+  const result = computeMargin(mission, { invoices, creditNotes });
+  if (result.expenseCount === 0) return '';
+  return html`<p class="text-small ${result.overBudget ? 'field__error' : 'text-accent'}">
+    ${icon(result.overBudget ? 'alert' : 'check', 16)} Frais ${formatEuro(result.costs)} — marge
+    ${formatEuro(result.margin)} (${formatPercent(result.marginRate)})${result.overBudget
+      ? ` : frais supérieurs à ${formatPercent(result.threshold)} du prix.`
+      : ''}
+  </p>`;
+};
 
 const missionRow = (mission) => {
   const status = statusById(mission.status);
@@ -125,6 +141,7 @@ const missionRow = (mission) => {
                   bloquée.`}
           </p>`
         : ''}
+      ${expenseLineMarkup(mission)}
       <div class="row row--wrap">
         ${status.next
           ? html`<button type="button" class="button button--xs button--primary" data-advance="${escapeHtml(mission.id)}" data-next="${status.next}">
@@ -137,6 +154,11 @@ const missionRow = (mission) => {
         <button type="button" class="button button--xs button--stroke" data-report="arrival" data-mission="${escapeHtml(mission.id)}">
           ${mission.arrivalReport ? 'Voir le PV de livraison' : 'PV de livraison'}
         </button>
+        ${EXPENSE_STATUSES.includes(mission.status)
+          ? html`<button type="button" class="button button--xs button--stroke" data-expenses data-mission="${escapeHtml(mission.id)}">
+              ${icon('receipt', 20)} Frais
+            </button>`
+          : ''}
         ${mission.termsAcceptedAt && mission.status !== 'annulee'
           ? html`<button type="button" class="button button--xs button--stroke" data-contract="${escapeHtml(mission.id)}">
               ${icon('receipt', 20)} Contrat
@@ -236,6 +258,11 @@ export const renderAdmin = (params) => {
     ['demande', 'confirmee'].includes(mission.status),
   ).length;
   const averageTicket = monthMissions.length > 0 ? monthRevenue / monthMissions.length : 0;
+  const marginSummary = monthlySummary(state.missions, {
+    month: currentMonthKey(),
+    invoices: state.invoices ?? [],
+    creditNotes: state.creditNotes ?? [],
+  });
 
   const view = fromHtml(html`
     <div class="screen">
@@ -290,6 +317,27 @@ export const renderAdmin = (params) => {
           <span class="stat__value">${state.missions.length}</span>
           <span class="text-small text-muted">Depuis la mise en service</span>
         </div>
+        <div class="stat stat--wide">
+          <span class="stat__label">Marge nette du mois</span>
+          <span class="stat__value">${formatEuroRounded(marginSummary.margin)}</span>
+          <span class="text-small text-muted">
+            ${marginSummary.trackedCount > 0
+              ? `${formatPercent(marginSummary.marginRate)} de marge sur ${marginSummary.trackedCount} mission(s) livrée(s) — ${formatEuro(marginSummary.costPerKm)} de frais au km`
+              : 'Aucune mission livrée avec des frais saisis ce mois-ci'}
+          </span>
+          ${marginSummary.worst
+            ? html`<span class="text-small text-muted">
+                Moins rentable : ${escapeHtml(marginSummary.worst.reference)}
+                (${formatPercent(marginSummary.worst.marginRate)})
+              </span>`
+            : ''}
+          ${marginSummary.missingExpenses > 0
+            ? html`<span class="text-small field__error">
+                ${icon('alert', 16)} ${marginSummary.missingExpenses} mission(s) livrée(s) sans frais saisis :
+                la marge est incomplète.
+              </span>`
+            : ''}
+        </div>
       </section>
 
       <section class="section">
@@ -331,6 +379,9 @@ export const renderAdmin = (params) => {
           </button>
           <button type="button" class="button button--s button--secondary" data-export>
             ${icon('download', 24)} Exporter en CSV
+          </button>
+          <button type="button" class="button button--s button--secondary" data-export-expenses>
+            ${icon('download', 24)} Frais du mois (CSV)
           </button>
           <button type="button" class="button button--s button--stroke" data-seed>
             ${icon('inbox', 24)} Charger la démonstration
@@ -580,6 +631,19 @@ export const renderAdmin = (params) => {
     const mission = getState().missions.find((entry) => entry.id === target.dataset.mission);
     if (!mission) return;
     openReportSheet(mission, target.dataset.report, reload);
+  });
+  onClick(view, '[data-expenses]', (target) => {
+    const mission = getState().missions.find((entry) => entry.id === target.dataset.mission);
+    if (!mission) return;
+    openExpenseSheet(mission.id, () => {
+      marquerASynchroniser(mission.id);
+      reload();
+    });
+  });
+  onClick(view, '[data-export-expenses]', () => {
+    if (!exportExpensesCsv(getState().missions)) {
+      showToast('Aucun frais saisi ce mois-ci.', 'danger');
+    }
   });
   onClick(view, '[data-export]', () => {
     if (state.missions.length === 0) {
