@@ -574,3 +574,8 @@
   background: var(--color-accent-soft);
   color: var(--color-accent);
 }
+
+/* Carte de statistique pleine largeur (marge nette du mois). */
+.stat--wide {
+  grid-column: 1 / -1;
+}
